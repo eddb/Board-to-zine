@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZINE MACHINE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap');
+
+:root {
+  --ink: #111;
+  --paper: #f5f1e8;
+  --red: #d42b0f;
+  --mid: #888070;
+  --light: #e0dbd0;
+  --green: #1a6e38;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+}
+
+/* HEADER */
+header {
+  border-bottom: 3px solid var(--ink);
+  padding: 0 2rem;
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 200;
+}
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.2rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 0.5rem 0 0.3rem;
+}
+.logo em { color: var(--red); font-style: normal; }
+.sub {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--mid);
+}
+
+/* LAYOUT */
+.app {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  min-height: calc(100vh - 70px);
+}
+
+/* SIDEBAR */
+.sidebar {
+  border-right: 2px solid var(--ink);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  background: #fff;
+  overflow-y: auto;
+}
+
+.panel-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.15em;
+  color: var(--mid);
+  border-bottom: 1px solid var(--light);
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+/* INPUT */
+.url-row { display: flex; gap: 0.5rem; }
+input[type="text"] {
+  flex: 1;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  padding: 0.55rem 0.7rem;
+  outline: none;
+}
+input[type="text"]:focus { border-color: var(--red); }
+input[type="text"]::placeholder { color: var(--mid); }
+
+button {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  border: 2px solid var(--ink);
+  padding: 0.55rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  transition: background 0.12s, border-color 0.12s;
+  white-space: nowrap;
+}
+button:hover { background: var(--red); border-color: var(--red); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.35; pointer-events: none; }
+button.ghost {
+  background: transparent;
+  color: var(--ink);
+}
+button.ghost:hover { background: var(--light); border-color: var(--ink); }
+
+/* DROP ZONE */
+.drop-zone {
+  border: 2px dashed var(--mid);
+  padding: 1.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-top: 0.5rem;
+}
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--red);
+  background: rgba(212,43,15,0.04);
+}
+.drop-zone p { font-size: 0.7rem; color: var(--mid); line-height: 1.7; }
+.drop-zone strong { color: var(--ink); font-size: 0.8rem; display: block; margin-bottom: 0.2rem; }
+#fileInput { display: none; }
+
+.hint {
+  font-size: 0.62rem;
+  color: var(--mid);
+  line-height: 1.6;
+  margin-top: 0.4rem;
+}
+.hint a { color: var(--red); }
+
+/* DITHER */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.toggle {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.track {
+  position: absolute;
+  inset: 0;
+  background: var(--light);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.toggle input:checked + .track { background: var(--ink); }
+.thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px;
+  background: white;
+  pointer-events: none;
+  transition: transform 0.18s;
+}
+.toggle input:checked ~ .thumb { transform: translateX(22px); }
+
+.toggle-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.badge {
+  margin-left: auto;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--mid);
+  border: 1px solid var(--light);
+  padding: 0.1rem 0.4rem;
+}
+
+.slider-block { display: flex; flex-direction: column; gap: 0.5rem; }
+.slider-block.off { opacity: 0.3; pointer-events: none; }
+.slider-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--mid);
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 3px;
+  background: var(--light);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  background: var(--ink);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { background: var(--red); }
+
+/* ZINE SIZE */
+.size-options { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.size-btn {
+  font-size: 0.65rem;
+  padding: 0.35rem 0.6rem;
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--light);
+}
+.size-btn.active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.size-btn:hover { border-color: var(--ink); background: var(--light); color: var(--ink); }
+.size-btn.active:hover { background: var(--red); border-color: var(--red); }
+
+/* GENERATE */
+.gen-btn {
+  width: 100%;
+  padding: 0.8rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  background: var(--red);
+  border-color: var(--red);
+}
+.gen-btn:hover { background: var(--ink); border-color: var(--ink); }
+
+/* MAIN CANVAS AREA */
+.main {
+  padding: 2rem;
+  overflow-y: auto;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 1rem;
+  color: var(--mid);
+  text-align: center;
+}
+.empty-icon {
+  font-size: 4rem;
+  opacity: 0.3;
+  line-height: 1;
+}
+.empty-state p { font-size: 0.75rem; line-height: 1.8; max-width: 320px; }
+
+/* IMAGE STRIP — drag-reorderable */
+.strip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.strip-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 0.1em;
+}
+.strip-count {
+  font-size: 0.65rem;
+  color: var(--mid);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.image-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+.img-card {
+  position: relative;
+  aspect-ratio: 1;
+  cursor: grab;
+  border: 2px solid transparent;
+  transition: border-color 0.12s;
+  overflow: hidden;
+  background: var(--light);
+  user-select: none;
+}
+.img-card:hover { border-color: var(--ink); }
+.img-card.drag-over { border-color: var(--red); background: rgba(212,43,15,0.08); }
+.img-card.dragging { opacity: 0.4; }
+.img-card canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.img-card .page-num {
+  position: absolute;
+  bottom: 3px; left: 4px;
+  font-size: 0.55rem;
+  font-weight: 700;
+  background: rgba(0,0,0,0.6);
+  color: white;
+  padding: 1px 4px;
+  letter-spacing: 0.08em;
+}
+.img-card .remove-btn {
+  position: absolute;
+  top: 3px; right: 3px;
+  width: 20px; height: 20px;
+  background: var(--red);
+  border: none;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  min-width: unset;
+  letter-spacing: 0;
+}
+.img-card:hover .remove-btn { display: flex; }
+.img-card .remove-btn:hover { background: var(--ink); }
+
+/* ZINE PREVIEW */
+.preview-section { margin-top: 1rem; }
+.preview-label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.75rem;
+  color: var(--mid);
+}
+.zine-preview-grid {
+  display: grid;
+  gap: 4px;
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  width: fit-content;
+  max-width: 100%;
+}
+.zine-page-cell {
+  background: white;
+  position: relative;
+  overflow: hidden;
+}
+.zine-page-cell canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.zine-page-cell .pn {
+  position: absolute;
+  top: 2px; left: 3px;
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  color: rgba(0,0,0,0.4);
+  pointer-events: none;
+}
+.zine-page-cell .rot-label {
+  position: absolute;
+  bottom: 2px; right: 3px;
+  font-size: 8px;
+  color: rgba(200,0,0,0.5);
+  font-family: 'Space Mono', monospace;
+  pointer-events: none;
+}
+
+/* STATUS */
+.status {
+  margin-top: 0.75rem;
+  font-size: 0.65rem;
+  color: var(--mid);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  min-height: 1rem;
+}
+.status.ok { color: var(--green); }
+.status.err { color: var(--red); }
+
+/* FOLD INSTRUCTIONS (shown after download) */
+.fold-panel {
+  margin-top: 2rem;
+  border: 2px solid var(--ink);
+  padding: 1.5rem;
+  display: none;
+  max-width: 640px;
+}
+.fold-panel.visible { display: block; }
+.fold-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 1rem;
+}
+.fold-steps { list-style: none; counter-reset: steps; }
+.fold-steps li {
+  counter-increment: steps;
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  align-items: flex-start;
+}
+.fold-steps li::before {
+  content: counter(steps);
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.7rem;
+  margin-top: 0.1rem;
+}
+.fold-diagram {
+  margin-top: 1rem;
+  font-size: 0.62rem;
+  color: var(--mid);
+  font-style: italic;
+}
+
+/* LOADING OVERLAY */
+#loadingOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(245,241,232,0.85);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1rem;
+}
+#loadingOverlay.visible { display: flex; }
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--light);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 0.15em;
+  color: var(--mid);
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--light); }
+::-webkit-scrollbar-thumb { background: var(--mid); }
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Building zine...</div>
+</div>
+
+<header>
+  <div class="logo">ZINE <em>MACHINE</em></div>
+  <div class="sub">Pinterest board → print-ready zine</div>
+</header>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- 1. SOURCE -->
+    <div>
+      <div class="panel-title">01 — Images</div>
+
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <strong>Drop images here</strong>
+        <p>JPG, PNG, WEBP<br>or click to browse files</p>
+      </div>
+      <input type="file" id="fileInput" multiple accept="image/*">
+
+      <div style="margin-top:0.75rem;">
+        <div class="url-row">
+          <input type="text" id="urlInput" placeholder="Paste image URL…">
+          <button onclick="addImageFromURL()">Add</button>
+        </div>
+        <p class="hint">
+          For Pinterest: open each pin, right-click the image → Copy image address, then paste above.<br>
+          <a href="#" onclick="showPinterestHelp(); return false;">Pinterest board tips ↗</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 2. DITHER -->
+    <div>
+      <div class="panel-title">02 — Ink saver</div>
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" id="ditherToggle" checked onchange="applyDither()">
+          <div class="track"></div>
+          <div class="thumb"></div>
+        </label>
+        <span class="toggle-label">Dither</span>
+        <span class="badge" id="ditherBadge">ON</span>
+      </div>
+      <div class="slider-block" id="ditherSliders">
+        <div class="slider-meta">
+          <span>Amount</span>
+          <span id="ditherVal">50%</span>
+        </div>
+        <input type="range" id="ditherAmount" min="0" max="100" value="50" oninput="ditherAmountChanged(this.value)">
+        <div class="slider-meta" style="margin-top:0.4rem;">
+          <span>Threshold</span>
+          <span id="threshVal">128</span>
+        </div>
+        <input type="range" id="threshAmount" min="60" max="200" value="128" oninput="threshChanged(this.value)">
+      </div>
+    </div>
+
+    <!-- 3. ZINE FORMAT -->
+    <div>
+      <div class="panel-title">03 — Format</div>
+      <div class="size-options" id="sizeOptions">
+        <button class="size-btn active" data-pages="8" onclick="setPageCount(8, this)">8-page<br><span style="font-size:0.55rem;color:var(--mid)">1 sheet</span></button>
+        <button class="size-btn" data-pages="16" onclick="setPageCount(16, this)">16-page<br><span style="font-size:0.55rem;color:var(--mid)">2 sheets</span></button>
+        <button class="size-btn" data-pages="24" onclick="setPageCount(24, this)">24-page<br><span style="font-size:0.55rem;color:var(--mid)">3 sheets</span></button>
+        <button class="size-btn" data-pages="32" onclick="setPageCount(32, this)">32-page<br><span style="font-size:0.55rem;color:var(--mid)">4 sheets</span></button>
+      </div>
+      <p class="hint" style="margin-top:0.5rem;">
+        Half-sheet zine (A4 folded). Pages auto-imposed for print.
+      </p>
+    </div>
+
+    <!-- 4. GENERATE -->
+    <div>
+      <div class="panel-title">04 — Output</div>
+      <button class="gen-btn" id="genBtn" onclick="generatePDF()" disabled>
+        ⬇ Download Zine PDF
+      </button>
+      <div class="status" id="genStatus"></div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="mainArea">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">✂</div>
+      <p>Add images from Pinterest (or anywhere) to start building your zine. Drag to reorder. Dither to save ink.</p>
+    </div>
+
+    <!-- Image strip (hidden until images added) -->
+    <div id="stripArea" style="display:none;">
+      <div class="strip-header">
+        <div class="strip-title">Images</div>
+        <div class="strip-count" id="stripCount"></div>
+      </div>
+      <div class="image-strip" id="imageStrip"></div>
+
+      <div class="preview-section" id="previewSection">
+        <div class="preview-label">Imposition preview — page order for printing</div>
+        <div id="impositionPreview"></div>
+        <p class="hint" style="margin-top:0.5rem;">
+          Images outside your page count will be ignored. Blank pages are added if needed.
+        </p>
+      </div>
+    </div>
+
+    <!-- Fold instructions (shown after download) -->
+    <div class="fold-panel" id="foldPanel">
+      <div class="fold-title">How to fold your zine</div>
+      <div id="foldInstructions"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────
+const state = {
+  images: [],        // { id, name, original: ImageData, processed: ImageData }
+  pageCount: 8,
+  ditherOn: true,
+  ditherAmount: 50,
+  threshold: 128,
+  dragSrc: null,
+};
+
+// ── IMPOSITION MAPS ─────────────────────────────────────────────────
+// For a half-sheet zine (A5 pages on A4 paper)
+// Each sheet prints front/back. Page order on sheet for fold-and-cut.
+// [sheet_index, side, position, rotation_180]
+// For 8-page zine: 1 A4 sheet, 8 half-pages
+// Imposition: front side: [8,1,6,3], back side: [2,7,4,5]
+// Reading order 1-8 after folding.
+
+function getImposition(totalPages) {
+  // Build imposition for n pages (must be multiple of 8)
+  // Each sheet = 8 pages (4 per side of one A4)
+  const sheets = [];
+  const n = totalPages;
+  for (let s = 0; s < n / 8; s++) {
+    const base = s * 8;
+    // front: [n-0, 1+0, n-2, 3+0] adjusted per sheet
+    // Standard 8-up half-sheet imposition:
+    // Front: right-top=p8, left-top=p1, right-bottom=p6, left-bottom=p3  (p1,p8 top-right flipped)
+    // Actually simplest: each sheet of 8 pages:
+    // Front side, landscape A4: cols=[right,left], rows=[top,bottom]
+    //   top-right = page (8+base), rotated 180
+    //   top-left  = page (1+base)
+    //   bot-right = page (6+base), rotated 180  
+    //   bot-left  = page (3+base)
+    // Back side:
+    //   top-right = page (2+base)
+    //   top-left  = page (7+base), rotated 180
+    //   bot-right = page (4+base)
+    //   bot-left  = page (5+base), rotated 180
+    sheets.push({
+      front: [
+        { page: base+8, rot: true },  // top-right
+        { page: base+1, rot: false }, // top-left
+        { page: base+6, rot: true },  // bot-right
+        { page: base+3, rot: false }, // bot-left
+      ],
+      back: [
+        { page: base+2, rot: false }, // top-right
+        { page: base+7, rot: true },  // top-left
+        { page: base+4, rot: false }, // bot-right
+        { page: base+5, rot: true },  // bot-left
+      ]
+    });
+  }
+  return sheets;
+}
+
+// ── DITHERING ─────────────────────────────────────────────────────
+// Floyd-Steinberg dithering on greyscale
+function ditherCanvas(src, amount, threshold) {
+  const w = src.width, h = src.height;
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  // To greyscale first
+  for (let i = 0; i < d.length; i += 4) {
+    const g = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+    d[i] = d[i+1] = d[i+2] = g;
+  }
+
+  if (amount === 0) {
+    ctx.putImageData(img, 0, 0);
+    return out;
+  }
+
+  // Floyd-Steinberg with amount blend
+  const errors = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      const oldPx = d[idx] + errors[y*w+x];
+      const newPx = oldPx < threshold ? 0 : 255;
+      const qError = (oldPx - newPx) * (amount / 100);
+
+      // blend dithered vs greyscale
+      const blended = Math.round(newPx * (amount/100) + d[idx] * (1 - amount/100));
+      d[idx] = d[idx+1] = d[idx+2] = Math.max(0, Math.min(255, blended));
+
+      if (x+1 < w)        errors[y*w+(x+1)]     += qError * 7/16;
+      if (y+1 < h && x-1 >= 0) errors[(y+1)*w+(x-1)] += qError * 3/16;
+      if (y+1 < h)        errors[(y+1)*w+x]     += qError * 5/16;
+      if (y+1 < h && x+1 < w)  errors[(y+1)*w+(x+1)] += qError * 1/16;
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  return out;
+}
+
+function processImage(imgEl) {
+  // Draw to square crop canvas
+  const size = 400;
+  const src = document.createElement('canvas');
+  src.width = size; src.height = size;
+  const ctx = src.getContext('2d');
+  const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
+  let sx=0, sy=0, sw=imgEl.naturalWidth, sh=imgEl.naturalHeight;
+  if (ratio > 1) { sx = (imgEl.naturalWidth - imgEl.naturalHeight)/2; sw = sh; }
+  else { sy = (imgEl.naturalHeight - imgEl.naturalWidth)/2; sh = sw; }
+  ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, size, size);
+
+  if (!state.ditherOn) return src;
+  return ditherCanvas(src, state.ditherAmount, state.threshold);
+}
+
+// ── IMAGE LOADING ─────────────────────────────────────────────────
+let imgIdCounter = 0;
+
+function loadImageFromFile(file) {
+  return new Promise((res) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const id = ++imgIdCounter;
+        const processed = processImage(img);
+        state.images.push({ id, name: file.name, img, processed });
+        res();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addImageFromURL() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) return;
+  showLoading('Loading image…');
+  try {
+    await loadImageFromURL(url);
+    document.getElementById('urlInput').value = '';
+    refreshUI();
+    setStatus('Image added.', 'ok');
+  } catch(e) {
+    setStatus('Could not load image — check URL or CORS.', 'err');
+  }
+  hideLoading();
+}
+
+function loadImageFromURL(url) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const id = ++imgIdCounter;
+      const processed = processImage(img);
+      state.images.push({ id, name: url.split('/').pop().split('?')[0] || 'image', img, processed });
+      res();
+    };
+    img.onerror = () => rej(new Error('Load failed'));
+    img.src = url;
+  });
+}
+
+// ── FILE INPUTS ───────────────────────────────────────────────────
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  showLoading('Loading images…');
+  const files = Array.from(e.target.files);
+  for (const f of files) await loadImageFromFile(f);
+  refreshUI();
+  setStatus(`${files.length} image(s) added.`, 'ok');
+  hideLoading();
+  e.target.value = '';
+});
+
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', async e => {
+  e.preventDefault();
+  dz.classList.remove('over');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  showLoading('Loading images…');
+  for (const f of files) await loadImageFromFile(f);
+  refreshUI();
+  hideLoading();
+});
+
+// ── DITHER CONTROLS ───────────────────────────────────────────────
+document.getElementById('ditherToggle').addEventListener('change', function() {
+  state.ditherOn = this.checked;
+  document.getElementById('ditherBadge').textContent = state.ditherOn ? 'ON' : 'OFF';
+  document.getElementById('ditherSliders').classList.toggle('off', !state.ditherOn);
+  applyDither();
+});
+
+function ditherAmountChanged(v) {
+  state.ditherAmount = parseInt(v);
+  document.getElementById('ditherVal').textContent = v + '%';
+  applyDither();
+}
+
+function threshChanged(v) {
+  state.threshold = parseInt(v);
+  document.getElementById('threshVal').textContent = v;
+  applyDither();
+}
+
+function applyDither() {
+  if (!state.images.length) return;
+  state.images.forEach(item => {
+    item.processed = processImage(item.img);
+  });
+  refreshUI();
+}
+
+// ── PAGE COUNT ───────────────────────────────────────────────────
+function setPageCount(n, btn) {
+  state.pageCount = n;
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  refreshUI();
+}
+
+// ── UI REFRESH ────────────────────────────────────────────────────
+function refreshUI() {
+  const hasImages = state.images.length > 0;
+  document.getElementById('emptyState').style.display = hasImages ? 'none' : 'flex';
+  document.getElementById('stripArea').style.display = hasImages ? 'block' : 'none';
+  document.getElementById('genBtn').disabled = !hasImages;
+
+  if (!hasImages) return;
+
+  renderStrip();
+  renderImposition();
+}
+
+function renderStrip() {
+  const strip = document.getElementById('imageStrip');
+  strip.innerHTML = '';
+  document.getElementById('stripCount').textContent = `${state.images.length} image${state.images.length !== 1 ? 's' : ''} · drag to reorder`;
+
+  state.images.forEach((item, idx) => {
+    const card = document.createElement('div');
+    card.className = 'img-card';
+    card.draggable = true;
+    card.dataset.id = item.id;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 110; canvas.height = 110;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(item.processed, 0, 0, 110, 110);
+
+    const pn = document.createElement('div');
+    pn.className = 'page-num';
+    pn.textContent = `#${idx+1}`;
+
+    const rm = document.createElement('button');
+    rm.className = 'remove-btn';
+    rm.textContent = '×';
+    rm.onclick = (e) => { e.stopPropagation(); removeImage(item.id); };
+
+    card.appendChild(canvas);
+    card.appendChild(pn);
+    card.appendChild(rm);
+
+    // Drag reorder
+    card.addEventListener('dragstart', (e) => {
+      state.dragSrc = idx;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+    card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
+    card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('drag-over');
+      if (state.dragSrc === null || state.dragSrc === idx) return;
+      const moved = state.images.splice(state.dragSrc, 1)[0];
+      state.images.splice(idx, 0, moved);
+      state.dragSrc = null;
+      refreshUI();
+    });
+
+    strip.appendChild(card);
+  });
+}
+
+function renderImposition() {
+  const container = document.getElementById('impositionPreview');
+  container.innerHTML = '';
+
+  const imposition = getImposition(state.pageCount);
+  const cellW = 90, cellH = 64; // visual preview size
+
+  imposition.forEach((sheet, si) => {
+    const sheetLabel = document.createElement('div');
+    sheetLabel.style.cssText = `font-family:'Bebas Neue',sans-serif;font-size:0.85rem;letter-spacing:0.1em;color:var(--mid);margin:${si>0?'1.5rem':0} 0 0.4rem;`;
+    sheetLabel.textContent = `Sheet ${si+1} of ${imposition.length}`;
+    container.appendChild(sheetLabel);
+
+    ['front','back'].forEach(side => {
+      const sideWrap = document.createElement('div');
+      sideWrap.style.cssText = 'display:inline-block;margin-right:1rem;margin-bottom:0.75rem;vertical-align:top;';
+
+      const sideLabel = document.createElement('div');
+      sideLabel.style.cssText = 'font-size:0.6rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--mid);margin-bottom:3px;';
+      sideLabel.textContent = side === 'front' ? '▸ Front (print first)' : '▸ Back (flip on short edge)';
+
+      const grid = document.createElement('div');
+      grid.className = 'zine-preview-grid';
+      grid.style.cssText = `grid-template-columns:${cellW}px ${cellW}px;grid-template-rows:${cellH}px ${cellH}px;`;
+
+      sheet[side].forEach((slot, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'zine-page-cell';
+        cell.style.cssText = `width:${cellW}px;height:${cellH}px;`;
+
+        const pIdx = slot.page - 1; // 0-based
+        const imgItem = state.images[pIdx] || null;
+
+        const c = document.createElement('canvas');
+        c.width = cellW; c.height = cellH;
+        const ctx = c.getContext('2d');
+
+        if (imgItem) {
+          if (slot.rot) {
+            ctx.save();
+            ctx.translate(cellW, cellH);
+            ctx.rotate(Math.PI);
+            ctx.drawImage(imgItem.processed, 0, 0, cellW, cellH);
+            ctx.restore();
+          } else {
+            ctx.drawImage(imgItem.processed, 0, 0, cellW, cellH);
+          }
+        } else {
+          ctx.fillStyle = '#f0ece4';
+          ctx.fillRect(0,0,cellW,cellH);
+          ctx.fillStyle = '#ccc8c0';
+          ctx.font = '9px Space Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('blank', cellW/2, cellH/2+3);
+        }
+
+        const pn = document.createElement('div');
+        pn.className = 'pn';
+        pn.textContent = `p${slot.page}`;
+
+        if (slot.rot) {
+          const rl = document.createElement('div');
+          rl.className = 'rot-label';
+          rl.textContent = '↺180°';
+          cell.appendChild(rl);
+        }
+
+        cell.appendChild(c);
+        cell.appendChild(pn);
+        grid.appendChild(cell);
+      });
+
+      sideWrap.appendChild(sideLabel);
+      sideWrap.appendChild(grid);
+      container.appendChild(sideWrap);
+    });
+  });
+}
+
+// ── REMOVE IMAGE ──────────────────────────────────────────────────
+function removeImage(id) {
+  state.images = state.images.filter(i => i.id !== id);
+  refreshUI();
+  if (!state.images.length) {
+    document.getElementById('genBtn').disabled = true;
+    document.getElementById('foldPanel').classList.remove('visible');
+  }
+}
+
+// ── PDF GENERATION ────────────────────────────────────────────────
+async function generatePDF() {
+  showLoading('Building PDF…');
+  await new Promise(r => setTimeout(r, 50)); // let UI update
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const imposition = getImposition(state.pageCount);
+
+    // A4 landscape: 297 x 210 mm
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const PW = 297, PH = 210;
+    const halfW = PW/2, halfH = PH/2;
+
+    // For each sheet, add front and back pages
+    imposition.forEach((sheet, si) => {
+      ['front','back'].forEach((side, sideIdx) => {
+        if (si > 0 || sideIdx > 0) pdf.addPage([PW, PH], 'landscape');
+
+        // Draw registration marks / fold lines
+        pdf.setDrawColor(200, 200, 200);
+        pdf.setLineWidth(0.2);
+        // Centre cross fold line
+        pdf.line(halfW, 0, halfW, PH); // vertical fold
+        pdf.line(0, halfH, PW, halfH); // horizontal fold
+
+        // Add corner marks
+        const markSize = 4;
+        pdf.setDrawColor(150, 150, 150);
+        // TL
+        pdf.line(5, 5, 5+markSize, 5); pdf.line(5, 5, 5, 5+markSize);
+        // TR
+        pdf.line(PW-5, 5, PW-5-markSize, 5); pdf.line(PW-5, 5, PW-5, 5+markSize);
+        // BL
+        pdf.line(5, PH-5, 5+markSize, PH-5); pdf.line(5, PH-5, 5, PH-5-markSize);
+        // BR
+        pdf.line(PW-5, PH-5, PW-5-markSize, PH-5); pdf.line(PW-5, PH-5, PW-5, PH-5-markSize);
+
+        // Add cut mark for 8-page zine (centre of spine)
+        if (state.pageCount === 8) {
+          pdf.setDrawColor(220, 50, 10);
+          pdf.setLineWidth(0.4);
+          pdf.setLineDash([1,2]);
+          pdf.line(halfW-8, halfH, halfW+8, halfH);
+          pdf.setLineDash([]);
+          pdf.setLineWidth(0.2);
+          pdf.setTextColor(220, 50, 10);
+          pdf.setFontSize(5);
+          pdf.text('CUT', halfW + 2, halfH - 1);
+        }
+
+        // Draw page label in corner (tiny, grey)
+        pdf.setTextColor(200, 200, 200);
+        pdf.setFontSize(5);
+        const sideLabel = `Sheet ${si+1} — ${side === 'front' ? 'FRONT' : 'BACK (flip short edge)'}`;
+        pdf.text(sideLabel, 6, PH-2);
+
+        // Render each of the 4 slots
+        // Positions: [top-right, top-left, bot-right, bot-left]
+        const positions = [
+          { x: halfW, y: 0, w: halfW, h: halfH },          // top-right
+          { x: 0,     y: 0, w: halfW, h: halfH },           // top-left
+          { x: halfW, y: halfH, w: halfW, h: halfH },       // bot-right
+          { x: 0,     y: halfH, w: halfW, h: halfH },        // bot-left
+        ];
+
+        sheet[side].forEach((slot, slotIdx) => {
+          const pos = positions[slotIdx];
+          const pIdx = slot.page - 1;
+          const imgItem = state.images[pIdx] || null;
+
+          if (imgItem) {
+            // Render to temp canvas for PDF embedding
+            const c = document.createElement('canvas');
+            const scale = 4; // higher res for PDF
+            c.width = Math.round(pos.w * scale);
+            c.height = Math.round(pos.h * scale);
+            const ctx = c.getContext('2d');
+
+            if (slot.rot) {
+              ctx.save();
+              ctx.translate(c.width, c.height);
+              ctx.rotate(Math.PI);
+              ctx.drawImage(imgItem.processed, 0, 0, c.width, c.height);
+              ctx.restore();
+            } else {
+              ctx.drawImage(imgItem.processed, 0, 0, c.width, c.height);
+            }
+
+            const dataUrl = c.toDataURL('image/jpeg', 0.88);
+            pdf.addImage(dataUrl, 'JPEG', pos.x, pos.y, pos.w, pos.h, undefined, 'FAST');
+          } else {
+            // Blank page
+            pdf.setFillColor(250, 248, 244);
+            pdf.rect(pos.x, pos.y, pos.w, pos.h, 'F');
+          }
+
+          // Page number label (small, at corner)
+          pdf.setTextColor(180, 180, 180);
+          pdf.setFontSize(5);
+          const labelX = slot.rot ? pos.x + pos.w - 4 : pos.x + 2;
+          const labelY = slot.rot ? pos.y + pos.h - 2 : pos.y + 4;
+          pdf.text(`${slot.page}`, labelX, labelY);
+        });
+      });
+    });
+
+    const filename = `zine-${state.pageCount}pg-${new Date().toISOString().slice(0,10)}.pdf`;
+    pdf.save(filename);
+    setStatus(`Saved: ${filename}`, 'ok');
+    showFoldInstructions();
+  } catch(err) {
+    console.error(err);
+    setStatus('Error generating PDF. See console.', 'err');
+  }
+
+  hideLoading();
+}
+
+// ── FOLD INSTRUCTIONS ─────────────────────────────────────────────
+function showFoldInstructions() {
+  const panel = document.getElementById('foldPanel');
+  const inst = document.getElementById('foldInstructions');
+  panel.classList.add('visible');
+
+  const is8 = state.pageCount === 8;
+  const sheetCount = state.pageCount / 8;
+
+  const instructions8 = `
+    <ul class="fold-steps">
+      <li>Print the PDF on both sides of a single A4 sheet. Use <strong>flip on short edge</strong> for double-sided printing. Front first, then back.</li>
+      <li>With the printed sheet face-up, fold in half widthways (left meets right). Crease sharply.</li>
+      <li>Fold in half again lengthways (top meets bottom). Crease.</li>
+      <li>Unfold back to the first fold (the wide fold). You should see a landscape sheet with a centre horizontal crease.</li>
+      <li>Hold the sheet horizontally. Push the two outer edges inward so the middle pops up. Keep pushing until the sheet forms a + cross shape.</li>
+      <li>The cut line is the small dashed red mark in the centre of the front page — make a single snip along this short cut line with scissors.</li>
+      <li>Fold all pages together so the cover is on the outside. Crease firmly down the spine.</li>
+      <li>Done — you have an 8-page half-size zine!</li>
+    </ul>
+    <p class="fold-diagram">Cover = page 1 (outside front). Inside front = page 2. Inside back = page 7. Back cover = page 8.</p>
+  `;
+
+  const instructionsMulti = `
+    <ul class="fold-steps">
+      <li>Print all ${sheetCount} sheets double-sided (flip on short edge). Keep them in order — Sheet 1, Sheet 2…</li>
+      <li>Stack the sheets in order with Sheet 1 on top.</li>
+      <li>Fold the stack in half widthways (left meets right). Crease all sheets together.</li>
+      <li>Fold again lengthways. Crease firmly.</li>
+      <li>Unfold to landscape, then push the edges inward to form the + shape (same as an 8-page zine).</li>
+      <li>For multi-sheet zines: each sheet creates a signature of 8 pages. Nest them in order. Use a staple or stitch along the spine to bind.</li>
+      <li>Trim the outside edge cleanly with a craft knife and ruler if desired.</li>
+    </ul>
+    <p class="fold-diagram">Reading order will follow page numbers 1–${state.pageCount}.</p>
+  `;
+
+  inst.innerHTML = is8 ? instructions8 : instructionsMulti;
+
+  // Scroll to fold instructions
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── PINTEREST HELP ────────────────────────────────────────────────
+function showPinterestHelp() {
+  alert(
+`GETTING IMAGES FROM A PRIVATE PINTEREST BOARD
+
+Option 1 — Copy individual image URLs:
+1. Open the Pinterest board in your browser
+2. Click a pin to open it
+3. Right-click the image → "Copy image address"
+4. Paste into the URL field in Zine Machine
+
+Option 2 — Save images and drag in:
+1. Right-click each pin image → Save image
+2. Drag the saved files into the drop zone above
+
+Option 3 — Browser extension:
+Use "Pinterest Image Downloader" extensions to bulk-save board images, then drag them all in at once.
+
+Your images load in the order you add them, which becomes your zine page order.`
+  );
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function setStatus(msg, type = '') {
+  const el = document.getElementById('genStatus');
+  el.textContent = msg;
+  el.className = 'status ' + type;
+}
+function showLoading(msg = 'Working…') {
+  document.getElementById('loadingText').textContent = msg;
+  document.getElementById('loadingOverlay').classList.add('visible');
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('visible');
+}
+
+// Handle Enter key in URL input
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addImageFromURL();
+});
+
+// Init
+refreshUI();
+</script>
+
+</body>
+</html>

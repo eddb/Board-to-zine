@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZINE MACHINE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap');
+
+:root {
+  --ink: #111;
+  --paper: #f5f1e8;
+  --red: #d42b0f;
+  --mid: #8a8070;
+  --light: #e0dbd0;
+  --white: #fff;
+  --green: #1a6e38;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  overflow-x: hidden;
+}
+
+header {
+  border-bottom: 3px solid var(--ink);
+  padding: 0 2rem;
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 300;
+}
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 0.5rem 0 0.3rem;
+}
+.logo em { color: var(--red); font-style: normal; }
+.tagline { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--mid); }
+
+.app {
+  display: grid;
+  grid-template-columns: 295px 1fr;
+  min-height: calc(100vh - 62px);
+}
+
+/* SIDEBAR */
+.sidebar {
+  border-right: 2px solid var(--ink);
+  background: var(--white);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.sb-sec {
+  padding: 1.1rem 1.1rem 0.9rem;
+  border-bottom: 1px solid var(--light);
+}
+.sb-sec:last-child { border-bottom: none; }
+.sec-label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.18em;
+  color: var(--mid);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sec-num {
+  width: 16px; height: 16px;
+  background: var(--ink); color: var(--paper);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+.drop-zone {
+  border: 2px dashed var(--mid);
+  padding: 1.1rem 0.75rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.drop-zone:hover, .drop-zone.over { border-color: var(--red); background: rgba(212,43,15,0.03); }
+.drop-zone p { font-size: 0.65rem; color: var(--mid); line-height: 1.7; }
+.drop-zone strong { color: var(--ink); display: block; margin-bottom: 0.15rem; font-size: 0.78rem; }
+#fi { display: none; }
+
+.url-row { display: flex; gap: 0.4rem; margin-top: 0.55rem; }
+input[type="text"] {
+  flex: 1; min-width: 0;
+  font-family: 'Space Mono', monospace; font-size: 0.65rem;
+  border: 2px solid var(--ink); background: var(--paper);
+  padding: 0.42rem 0.55rem; outline: none;
+}
+input[type="text"]:focus { border-color: var(--red); }
+input[type="text"]::placeholder { color: var(--mid); opacity: 0.7; }
+
+button {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  cursor: pointer; border: 2px solid var(--ink);
+  padding: 0.42rem 0.75rem;
+  background: var(--ink); color: var(--paper);
+  transition: background 0.1s, border-color 0.1s;
+  white-space: nowrap;
+}
+button:hover { background: var(--red); border-color: var(--red); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.35; pointer-events: none; }
+button.ghost { background: transparent; color: var(--ink); }
+button.ghost:hover { background: var(--light); border-color: var(--ink); }
+button.wide { width: 100%; padding: 0.6rem; font-size: 0.72rem; letter-spacing: 0.1em; }
+button.cta { background: var(--red); border-color: var(--red); }
+button.cta:hover { background: var(--ink); border-color: var(--ink); }
+
+.hint { font-size: 0.58rem; color: var(--mid); line-height: 1.6; margin-top: 0.4rem; }
+.hint a { color: var(--red); cursor: pointer; text-decoration: underline; }
+
+.toggle-row { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.75rem; }
+.toggle { position: relative; width: 42px; height: 22px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.track { position: absolute; inset: 0; background: var(--light); border: 2px solid var(--ink); cursor: pointer; transition: background 0.15s; }
+.toggle input:checked + .track { background: var(--ink); }
+.thumb { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; background: white; pointer-events: none; transition: transform 0.15s; }
+.toggle input:checked ~ .thumb { transform: translateX(20px); }
+.tgl-label { font-size: 0.75rem; font-weight: 700; }
+.tgl-badge { margin-left: auto; font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mid); border: 1px solid var(--light); padding: 0.06rem 0.3rem; }
+
+.slider-block { display: flex; flex-direction: column; gap: 0.42rem; transition: opacity 0.2s; }
+.slider-block.off { opacity: 0.3; pointer-events: none; }
+.slider-meta { display: flex; justify-content: space-between; font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mid); }
+input[type="range"] {
+  -webkit-appearance: none; width: 100%; height: 3px;
+  background: var(--light); outline: none; cursor: pointer; border: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px; background: var(--ink); cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb:hover { background: var(--red); }
+
+.pill-row { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.pill {
+  font-size: 0.6rem; padding: 0.28rem 0.5rem;
+  border: 2px solid var(--light); background: transparent; color: var(--ink);
+  cursor: pointer; font-family: 'Space Mono', monospace;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  transition: all 0.1s;
+}
+.pill:hover { border-color: var(--ink); background: var(--light); }
+.pill.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.pill.active:hover { background: var(--red); border-color: var(--red); }
+
+.status { font-size: 0.58rem; color: var(--mid); text-transform: uppercase; letter-spacing: 0.1em; min-height: 1.1rem; margin-top: 0.35rem; }
+.status.ok { color: var(--green); }
+.status.err { color: var(--red); }
+
+/* MAIN */
+.main { padding: 1.5rem 1.75rem 4rem; overflow-y: auto; }
+
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: 50vh; gap: 0.65rem;
+  color: var(--mid); text-align: center;
+}
+.empty-icon { font-size: 3.5rem; opacity: 0.22; }
+.empty-state p { font-size: 0.7rem; line-height: 1.9; max-width: 280px; }
+
+.section-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+.section-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 0.1em; }
+.section-meta { font-size: 0.58rem; color: var(--mid); text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* POOL */
+.image-pool {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 3px; margin-bottom: 1.75rem;
+}
+.pool-card {
+  position: relative; aspect-ratio: 1; cursor: grab;
+  border: 2px solid transparent; overflow: hidden;
+  background: var(--light); user-select: none; transition: border-color 0.1s;
+}
+.pool-card:hover { border-color: var(--ink); }
+.pool-card.dragging { opacity: 0.35; }
+.pool-card.drag-over { border-color: var(--red); }
+.pool-card canvas { width: 100%; height: 100%; display: block; }
+.pool-card .pnum {
+  position: absolute; bottom: 2px; left: 2px;
+  font-size: 0.5rem; font-weight: 700;
+  background: rgba(0,0,0,0.55); color: white; padding: 1px 3px;
+}
+.pool-card .rm {
+  position: absolute; top: 2px; right: 2px;
+  width: 17px; height: 17px; background: var(--red); border: none;
+  color: white; font-size: 0.65rem; font-weight: 700;
+  cursor: pointer; display: none; align-items: center; justify-content: center;
+  padding: 0; min-width: unset; letter-spacing: 0;
+}
+.pool-card:hover .rm { display: flex; }
+.pool-card .rm:hover { background: var(--ink); }
+
+/* PAGES GRID */
+.pages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 2rem;
+}
+.page-card { border: 2px solid var(--light); background: var(--white); transition: border-color 0.15s; }
+.page-card:hover { border-color: var(--mid); }
+.page-card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.3rem 0.45rem;
+  border-bottom: 1px solid var(--light);
+  background: var(--paper);
+}
+.page-num-label { font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.tpl-pick-btn {
+  font-size: 0.52rem; padding: 0.12rem 0.3rem;
+  background: transparent; color: var(--mid); border-color: var(--light);
+}
+.tpl-pick-btn:hover { background: var(--light); color: var(--ink); border-color: var(--mid); }
+
+.page-canvas-wrap { position: relative; overflow: hidden; }
+.page-canvas-wrap canvas { display: block; width: 100%; }
+
+/* TEMPLATE PICKER OVERLAY */
+.tpl-picker {
+  display: none; position: absolute; inset: 0;
+  background: rgba(245,241,232,0.97);
+  z-index: 10; padding: 5px; overflow-y: auto;
+}
+.tpl-picker.open { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; align-content: start; }
+.tpl-thumb {
+  cursor: pointer; border: 2px solid var(--light); background: var(--white);
+  overflow: hidden; transition: border-color 0.1s; position: relative;
+}
+.tpl-thumb:hover { border-color: var(--red); }
+.tpl-thumb.sel { border-color: var(--ink); border-width: 3px; }
+.tpl-thumb canvas { display: block; width: 100%; height: 100%; }
+
+/* SLOT ASSIGNER */
+.slot-assigner {
+  display: none; position: absolute; inset: 0;
+  background: rgba(245,241,232,0.97);
+  z-index: 11; flex-direction: column; padding: 6px;
+}
+.slot-assigner.open { display: flex; }
+.slot-header { font-size: 0.55rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mid); margin-bottom: 5px; display: flex; justify-content: space-between; }
+.slot-header button { padding: 0.1rem 0.3rem; font-size: 0.5rem; background: transparent; color: var(--mid); border-color: var(--light); }
+.slot-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; flex: 1; }
+.slot-item { display: flex; align-items: center; gap: 4px; font-size: 0.55rem; padding: 2px; }
+.slot-item-label { color: var(--mid); flex-shrink: 0; width: 40px; }
+.slot-img-pick { display: flex; gap: 2px; flex-wrap: wrap; }
+.slot-img-opt {
+  width: 26px; height: 26px; cursor: pointer; border: 2px solid transparent;
+  overflow: hidden; flex-shrink: 0;
+}
+.slot-img-opt:hover { border-color: var(--red); }
+.slot-img-opt.sel { border-color: var(--ink); }
+.slot-img-opt canvas { width: 100%; height: 100%; display: block; }
+
+/* IMPOSITION */
+.imposition-section { margin-top: 0.5rem; }
+.imposition-wrap { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 0.65rem; }
+.sheet-block { }
+.sheet-lbl { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mid); margin-bottom: 0.3rem; font-weight: 700; }
+.sheet-side { margin-bottom: 0.65rem; }
+.side-lbl { font-size: 0.52rem; color: var(--mid); margin-bottom: 2px; }
+.side-grid { display: grid; gap: 2px; background: var(--ink); border: 2px solid var(--ink); }
+.side-cell { position: relative; background: white; overflow: hidden; }
+.side-cell canvas { display: block; width: 100%; height: 100%; }
+.side-cell .pn { position: absolute; bottom: 1px; left: 2px; font-size: 7px; font-family: monospace; font-weight: 700; color: rgba(0,0,0,0.3); pointer-events: none; }
+.side-cell .rot { position: absolute; top: 1px; right: 2px; font-size: 7px; color: rgba(180,30,0,0.45); pointer-events: none; }
+
+/* FOLD PANEL */
+.fold-panel { display: none; margin-top: 2rem; border: 2px solid var(--ink); padding: 1.4rem; max-width: 560px; }
+.fold-panel.open { display: block; }
+.fold-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.25rem; letter-spacing: 0.1em; margin-bottom: 0.9rem; }
+.fold-steps { list-style: none; counter-reset: s; }
+.fold-steps li { counter-increment: s; display: flex; gap: 0.65rem; margin-bottom: 0.55rem; font-size: 0.68rem; line-height: 1.65; }
+.fold-steps li::before {
+  content: counter(s); flex-shrink: 0;
+  width: 1.25rem; height: 1.25rem; background: var(--ink); color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.6rem; margin-top: 0.12rem;
+}
+.fold-note { font-size: 0.58rem; color: var(--mid); font-style: italic; margin-top: 0.65rem; border-top: 1px solid var(--light); padding-top: 0.5rem; }
+
+/* LOADER */
+#loader { display: none; position: fixed; inset: 0; background: rgba(245,241,232,0.88); z-index: 500; align-items: center; justify-content: center; flex-direction: column; gap: 0.75rem; }
+#loader.on { display: flex; }
+.spin { width: 32px; height: 32px; border: 3px solid var(--light); border-top-color: var(--red); border-radius: 50%; animation: sp 0.7s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.load-txt { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.15em; color: var(--mid); }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--light); }
+::-webkit-scrollbar-thumb { background: var(--mid); }
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spin"></div><div class="load-txt" id="loadTxt">Working…</div></div>
+
+<header>
+  <div class="logo">ZINE <em>MACHINE</em></div>
+  <div class="tagline">Pinterest → print-ready self-folding zine</div>
+</header>
+
+<div class="app">
+<aside class="sidebar">
+
+  <div class="sb-sec">
+    <div class="sec-label"><span class="sec-num">1</span> Images</div>
+    <div class="drop-zone" id="dz" onclick="document.getElementById('fi').click()">
+      <strong>Drop images here</strong>
+      <p>JPG · PNG · WEBP<br>or click to browse</p>
+    </div>
+    <input type="file" id="fi" multiple accept="image/*">
+    <div class="url-row">
+      <input type="text" id="urlIn" placeholder="Paste image URL…">
+      <button onclick="addURL()">Add</button>
+    </div>
+    <p class="hint"><a onclick="pHelp()">How to get Pinterest images ↗</a></p>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sec-label"><span class="sec-num">2</span> Orientation</div>
+    <div class="pill-row">
+      <button class="pill active" onclick="setOrient('portrait',this)">Portrait A5</button>
+      <button class="pill" onclick="setOrient('landscape',this)">Landscape A5</button>
+    </div>
+    <p class="hint" style="margin-top:0.4rem;" id="orientHint">Portrait: fold A4 on the long edge → A5 pages (148×210mm).</p>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sec-label"><span class="sec-num">3</span> Pages</div>
+    <div class="pill-row">
+      <button class="pill active" onclick="setPages(8,this)">8</button>
+      <button class="pill" onclick="setPages(16,this)">16</button>
+      <button class="pill" onclick="setPages(24,this)">24</button>
+      <button class="pill" onclick="setPages(32,this)">32</button>
+    </div>
+    <p class="hint" style="margin-top:0.4rem;" id="sheetHint">1 sheet · fold + 1 snip</p>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sec-label"><span class="sec-num">4</span> Ink Saver</div>
+    <div class="toggle-row">
+      <label class="toggle">
+        <input type="checkbox" id="dTgl" checked onchange="dToggleChanged()">
+        <div class="track"></div><div class="thumb"></div>
+      </label>
+      <span class="tgl-label">Dither</span>
+      <span class="tgl-badge" id="dBadge">ON</span>
+    </div>
+    <div class="slider-block" id="dSliders">
+      <div class="slider-meta"><span>Amount</span><span id="dVal">50%</span></div>
+      <input type="range" id="dAmt" min="0" max="100" value="50" oninput="dAmtChanged(this.value)">
+      <div class="slider-meta" style="margin-top:0.3rem;"><span>Threshold</span><span id="tVal">128</span></div>
+      <input type="range" id="tAmt" min="60" max="200" value="128" oninput="tChanged(this.value)">
+    </div>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sec-label"><span class="sec-num">5</span> Output</div>
+    <button class="wide cta" id="genBtn" onclick="generatePDF()" disabled>⬇ Download Zine PDF</button>
+    <div class="status" id="genSt"></div>
+  </div>
+
+</aside>
+
+<main class="main">
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">✂</div>
+    <p>Add images to start building your zine. Each page gets its own layout template — click a page to choose one.</p>
+  </div>
+
+  <div id="workArea" style="display:none;">
+    <div class="section-head">
+      <div class="section-title">Image Pool</div>
+      <div class="section-meta" id="poolMeta"></div>
+    </div>
+    <div class="image-pool" id="imgPool"></div>
+
+    <div class="section-head">
+      <div class="section-title">Pages</div>
+      <div class="section-meta">click LAYOUT on any page to change template · click the image to reassign photos</div>
+    </div>
+    <div class="pages-grid" id="pagesGrid"></div>
+
+    <div class="imposition-section">
+      <div class="section-head">
+        <div class="section-title">Print Layout</div>
+        <div class="section-meta">page positions on each printed sheet</div>
+      </div>
+      <div class="imposition-wrap" id="imposWrap"></div>
+    </div>
+
+    <div class="fold-panel" id="foldPanel">
+      <div class="fold-title">How to fold your zine</div>
+      <div id="foldContent"></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+const S = {
+  images: [],
+  pages: [],
+  pageCount: 8,
+  orient: 'portrait',
+  dither: true,
+  dAmt: 50,
+  threshold: 128,
+  dragSrc: null,
+};
+let UID = 0;
+
+// ══════════════════════════════════════════════════
+// LAYOUT TEMPLATES
+// Each defines: id, label, slots (image count),
+// overlay (bool), draw(ctx, w, h, canvases[])
+// ══════════════════════════════════════════════════
+const TPLS = [
+  {
+    id:'full', label:'Full bleed', slots:1,
+    draw(ctx,w,h,imgs) { blit(ctx,imgs[0],0,0,w,h); }
+  },
+  {
+    id:'split-h', label:'Split top/bottom', slots:2,
+    draw(ctx,w,h,imgs) { blit(ctx,imgs[0],0,0,w,h/2); blit(ctx,imgs[1],0,h/2,w,h/2); }
+  },
+  {
+    id:'split-v', label:'Split left/right', slots:2,
+    draw(ctx,w,h,imgs) { blit(ctx,imgs[0],0,0,w/2,h); blit(ctx,imgs[1],w/2,0,w/2,h); }
+  },
+  {
+    id:'big-top', label:'Big + bottom strip', slots:2,
+    draw(ctx,w,h,imgs) { blit(ctx,imgs[0],0,0,w,h*0.64); blit(ctx,imgs[1],0,h*0.64+2,w,h*0.36-2); }
+  },
+  {
+    id:'big-bottom', label:'Top strip + big', slots:2,
+    draw(ctx,w,h,imgs) { blit(ctx,imgs[0],0,0,w,h*0.36); blit(ctx,imgs[1],0,h*0.36+2,w,h*0.64-2); }
+  },
+  {
+    id:'grid4', label:'2×2 grid', slots:4,
+    draw(ctx,w,h,imgs) {
+      const g=2;
+      blit(ctx,imgs[0],0,0,w/2-g,h/2-g);
+      blit(ctx,imgs[1],w/2+g,0,w/2-g,h/2-g);
+      blit(ctx,imgs[2],0,h/2+g,w/2-g,h/2-g);
+      blit(ctx,imgs[3],w/2+g,h/2+g,w/2-g,h/2-g);
+    }
+  },
+  {
+    id:'3col', label:'3 columns', slots:3,
+    draw(ctx,w,h,imgs) {
+      const g=2, bw=(w-g*2)/3;
+      blit(ctx,imgs[0],0,0,bw,h);
+      blit(ctx,imgs[1],bw+g,0,bw,h);
+      blit(ctx,imgs[2],(bw+g)*2,0,bw,h);
+    }
+  },
+  {
+    id:'3row', label:'3 rows', slots:3,
+    draw(ctx,w,h,imgs) {
+      const g=2, bh=(h-g*2)/3;
+      blit(ctx,imgs[0],0,0,w,bh);
+      blit(ctx,imgs[1],0,bh+g,w,bh);
+      blit(ctx,imgs[2],0,(bh+g)*2,w,bh);
+    }
+  },
+  {
+    id:'big-left', label:'Big + right strip', slots:3,
+    draw(ctx,w,h,imgs) {
+      const g=2, sw=w*0.34;
+      blit(ctx,imgs[0],0,0,w-sw-g,h);
+      blit(ctx,imgs[1],w-sw,0,sw,h/2-g);
+      blit(ctx,imgs[2],w-sw,h/2+g,sw,h/2-g);
+    }
+  },
+  {
+    id:'big-right', label:'Left strip + big', slots:3,
+    draw(ctx,w,h,imgs) {
+      const g=2, sw=w*0.34;
+      blit(ctx,imgs[0],0,0,sw,h/2-g);
+      blit(ctx,imgs[1],0,h/2+g,sw,h/2-g);
+      blit(ctx,imgs[2],sw+g,0,w-sw-g,h);
+    }
+  },
+  {
+    id:'ov1', label:'Full + 1 box overlay', slots:2, overlay:true,
+    draw(ctx,w,h,imgs) {
+      blit(ctx,imgs[0],0,0,w,h);
+      const bw=w*0.42, bh=h*0.36;
+      const bx=w-bw-w*0.05, by=h-bh-h*0.05;
+      ctx.fillStyle='white'; ctx.fillRect(bx-3,by-3,bw+6,bh+6);
+      blit(ctx,imgs[1],bx,by,bw,bh);
+    }
+  },
+  {
+    id:'ov2', label:'Full + 2 box overlays', slots:3, overlay:true,
+    draw(ctx,w,h,imgs) {
+      blit(ctx,imgs[0],0,0,w,h);
+      const bw=w*0.38, bh=h*0.30;
+      [[w*0.04, h*0.05],[w-bw-w*0.04, h-bh-h*0.05]].forEach(([bx,by],i)=>{
+        ctx.fillStyle='white'; ctx.fillRect(bx-3,by-3,bw+6,bh+6);
+        blit(ctx,imgs[i+1],bx,by,bw,bh);
+      });
+    }
+  },
+  {
+    id:'ov3', label:'Full + 3 box overlays', slots:4, overlay:true,
+    draw(ctx,w,h,imgs) {
+      blit(ctx,imgs[0],0,0,w,h);
+      const bw=w*0.30, bh=h*0.26;
+      const m=w*0.035;
+      [[m,h*0.05],[w-bw-m,h*0.05],[w/2-bw/2,h-bh-h*0.05]].forEach(([bx,by],i)=>{
+        ctx.fillStyle='white'; ctx.fillRect(bx-3,by-3,bw+6,bh+6);
+        blit(ctx,imgs[i+1],bx,by,bw,bh);
+      });
+    }
+  },
+  {
+    id:'ov-tl', label:'Full + top-left box', slots:2, overlay:true,
+    draw(ctx,w,h,imgs) {
+      blit(ctx,imgs[0],0,0,w,h);
+      const bw=w*0.44, bh=h*0.38;
+      const bx=w*0.05, by=h*0.05;
+      ctx.fillStyle='white'; ctx.fillRect(bx-3,by-3,bw+6,bh+6);
+      blit(ctx,imgs[1],bx,by,bw,bh);
+    }
+  },
+  {
+    id:'blank', label:'Blank page', slots:0,
+    draw(ctx,w,h,imgs) { ctx.fillStyle='#f8f5ef'; ctx.fillRect(0,0,w,h); }
+  },
+];
+
+function getTpl(id) { return TPLS.find(t=>t.id===id) || TPLS[0]; }
+
+// Cover-fit blit: draws imgCanvas into a rect (object-fit: cover style)
+function blit(ctx, imgCanvas, x, y, w, h) {
+  if (!imgCanvas) {
+    ctx.fillStyle = '#ede8de';
+    ctx.fillRect(x,y,w,h);
+    ctx.fillStyle = '#c0bab0';
+    ctx.font = `${Math.max(8,Math.min(w,h)*0.12)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('empty', x+w/2, y+h/2);
+    return;
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  const iw=imgCanvas.width, ih=imgCanvas.height;
+  const sc=Math.max(w/iw, h/ih);
+  const dw=iw*sc, dh=ih*sc;
+  ctx.drawImage(imgCanvas, x-(dw-w)/2, y-(dh-h)/2, dw, dh);
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════════
+// DITHERING
+// ══════════════════════════════════════════════════
+function processImg(imgEl) {
+  const SZ=600;
+  const c=document.createElement('canvas');
+  c.width=SZ; c.height=SZ;
+  const ctx=c.getContext('2d');
+  const r=imgEl.naturalWidth/imgEl.naturalHeight;
+  let sx=0,sy=0,sw=imgEl.naturalWidth,sh=imgEl.naturalHeight;
+  if(r>1){sx=(sw-sh)/2;sw=sh;}else{sy=(sh-sw)/2;sh=sw;}
+  ctx.drawImage(imgEl,sx,sy,sw,sh,0,0,SZ,SZ);
+  if(!S.dither) return c;
+  return floydSteinberg(c, S.dAmt, S.threshold);
+}
+
+function floydSteinberg(src, amt, thr) {
+  const c=document.createElement('canvas');
+  c.width=src.width; c.height=src.height;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(src,0,0);
+  const img=ctx.getImageData(0,0,c.width,c.height);
+  const d=img.data, W=c.width, H=c.height;
+  for(let i=0;i<d.length;i+=4){const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; d[i]=d[i+1]=d[i+2]=g;}
+  if(amt===0){ctx.putImageData(img,0,0); return c;}
+  const err=new Float32Array(W*H);
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const idx=(y*W+x)*4;
+      const old=d[idx]+err[y*W+x];
+      const nw=old<thr?0:255;
+      const qe=(old-nw)*(amt/100);
+      const bl=Math.round(nw*(amt/100)+d[idx]*(1-amt/100));
+      d[idx]=d[idx+1]=d[idx+2]=Math.max(0,Math.min(255,bl));
+      if(x+1<W)       err[y*W+(x+1)]     +=qe*7/16;
+      if(y+1<H&&x>0)  err[(y+1)*W+(x-1)] +=qe*3/16;
+      if(y+1<H)       err[(y+1)*W+x]      +=qe*5/16;
+      if(y+1<H&&x+1<W)err[(y+1)*W+(x+1)] +=qe*1/16;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  return c;
+}
+
+function reprocessAll() { S.images.forEach(it=>{it.proc=processImg(it.img);}); }
+
+// ══════════════════════════════════════════════════
+// PAGES
+// ══════════════════════════════════════════════════
+function buildPages() {
+  while(S.pages.length < S.pageCount) S.pages.push({id:++UID, tpl:'full', slots:[null]});
+  S.pages = S.pages.slice(0, S.pageCount);
+  let imgIdx=0;
+  S.pages.forEach(pg=>{
+    const tpl=getTpl(pg.tpl);
+    while(pg.slots.length < tpl.slots) pg.slots.push(null);
+    pg.slots=pg.slots.slice(0,tpl.slots);
+    for(let si=0;si<pg.slots.length;si++){
+      if(pg.slots[si]===null && imgIdx<S.images.length){
+        pg.slots[si]=S.images[imgIdx++].id;
+      }
+    }
+  });
+}
+
+function aspect() { return S.orient==='portrait' ? 148/210 : 210/148; }
+
+function drawPage(canvas, pg, w, h) {
+  const tpl=getTpl(pg.tpl);
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#f8f5ef'; ctx.fillRect(0,0,w,h);
+  const imgs=pg.slots.map(sid=>sid?(S.images.find(i=>i.id===sid)||null):null).map(it=>it?it.proc:null);
+  tpl.draw(ctx,w,h,imgs);
+}
+
+// ══════════════════════════════════════════════════
+// RENDER POOL
+// ══════════════════════════════════════════════════
+function renderPool() {
+  const pool=document.getElementById('imgPool');
+  pool.innerHTML='';
+  document.getElementById('poolMeta').textContent=`${S.images.length} image${S.images.length!==1?'s':''} · drag to reorder`;
+  S.images.forEach((item,idx)=>{
+    const card=document.createElement('div');
+    card.className='pool-card'; card.draggable=true; card.dataset.idx=idx;
+    const cv=document.createElement('canvas'); cv.width=82; cv.height=82;
+    cv.getContext('2d').drawImage(item.proc,0,0,82,82);
+    const pn=document.createElement('div'); pn.className='pnum'; pn.textContent=`#${idx+1}`;
+    const rm=document.createElement('button'); rm.className='rm'; rm.textContent='×';
+    rm.onclick=e=>{e.stopPropagation(); removeImg(item.id);};
+    card.append(cv,pn,rm);
+    card.addEventListener('dragstart',e=>{S.dragSrc=idx;card.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+    card.addEventListener('dragend',()=>card.classList.remove('dragging'));
+    card.addEventListener('dragover',e=>{e.preventDefault();card.classList.add('drag-over');});
+    card.addEventListener('dragleave',()=>card.classList.remove('drag-over'));
+    card.addEventListener('drop',e=>{
+      e.preventDefault(); card.classList.remove('drag-over');
+      if(S.dragSrc===null||S.dragSrc===idx) return;
+      const m=S.images.splice(S.dragSrc,1)[0]; S.images.splice(idx,0,m); S.dragSrc=null;
+      buildPages(); reRenderAll();
+    });
+    pool.appendChild(card);
+  });
+}
+
+// ══════════════════════════════════════════════════
+// RENDER PAGES
+// ══════════════════════════════════════════════════
+const PREV_W=165;
+
+function renderPages() {
+  const grid=document.getElementById('pagesGrid');
+  grid.innerHTML='';
+  const PH=Math.round(PREV_W/aspect());
+
+  S.pages.forEach((pg,pi)=>{
+    const tpl=getTpl(pg.tpl);
+    const card=document.createElement('div'); card.className='page-card';
+
+    // Head
+    const head=document.createElement('div'); head.className='page-card-head';
+    const lbl=document.createElement('span'); lbl.className='page-num-label'; lbl.textContent=`Page ${pi+1}`;
+    const tBtn=document.createElement('button'); tBtn.className='tpl-pick-btn'; tBtn.textContent='Layout ↓';
+    tBtn.onclick=()=>{
+      const tp=wrap.querySelector('.tpl-picker');
+      const sa=wrap.querySelector('.slot-assigner');
+      if(sa) sa.classList.remove('open');
+      tp.classList.toggle('open');
+    };
+    const sBtn=document.createElement('button'); sBtn.className='tpl-pick-btn'; sBtn.textContent='Images ↓';
+    sBtn.onclick=()=>{
+      const sa=wrap.querySelector('.slot-assigner');
+      const tp=wrap.querySelector('.tpl-picker');
+      if(tp) tp.classList.remove('open');
+      sa.classList.toggle('open');
+    };
+    head.append(lbl,tBtn,sBtn);
+
+    // Canvas
+    const wrap=document.createElement('div'); wrap.className='page-canvas-wrap'; wrap.style.height=PH+'px';
+    const cv=document.createElement('canvas'); cv.width=PREV_W; cv.height=PH;
+    drawPage(cv,pg,PREV_W,PH);
+    wrap.appendChild(cv);
+
+    // Template picker
+    wrap.appendChild(buildTplPicker(pg.id));
+
+    // Slot assigner
+    wrap.appendChild(buildSlotAssigner(pg.id, PH));
+
+    card.append(head,wrap);
+    grid.appendChild(card);
+  });
+}
+
+function buildTplPicker(pgId) {
+  const picker=document.createElement('div');
+  picker.className='tpl-picker'; picker.id=`tp-${pgId}`;
+  const PH=Math.round(PREV_W/aspect());
+  const tw=Math.floor((PREV_W-14)/3), th=Math.round(tw/aspect());
+
+  TPLS.forEach(tpl=>{
+    const thumb=document.createElement('div');
+    thumb.className='tpl-thumb'; thumb.title=tpl.label;
+    thumb.style.cssText=`width:${tw}px;height:${th}px;`;
+    const pg=S.pages.find(p=>p.id===pgId);
+    if(pg&&pg.tpl===tpl.id) thumb.classList.add('sel');
+
+    const tc=document.createElement('canvas'); tc.width=tw; tc.height=th;
+    drawTplThumb(tc,tpl,tw,th);
+    thumb.appendChild(tc);
+
+    thumb.onclick=e=>{
+      e.stopPropagation();
+      applyTpl(pgId,tpl.id);
+      picker.classList.remove('open');
+    };
+    picker.appendChild(thumb);
+  });
+  return picker;
+}
+
+function drawTplThumb(canvas, tpl, w, h) {
+  const ctx=canvas.getContext('2d');
+  const cols=['#d4cfc4','#c8c2b6','#bcb6aa','#e0dbd0'];
+  ctx.fillStyle='#f0ece4'; ctx.fillRect(0,0,w,h);
+  const fakes=Array.from({length:Math.max(tpl.slots,1)},(_,i)=>{
+    const fc=document.createElement('canvas'); fc.width=2; fc.height=2;
+    const fctx=fc.getContext('2d');
+    fctx.fillStyle=cols[i%cols.length]; fctx.fillRect(0,0,2,2);
+    return fc;
+  });
+  tpl.draw(ctx,w,h,fakes);
+}
+
+function buildSlotAssigner(pgId, containerH) {
+  const sa=document.createElement('div');
+  sa.className='slot-assigner'; sa.id=`sa-${pgId}`;
+
+  const pg=S.pages.find(p=>p.id===pgId);
+  const tpl=getTpl(pg.tpl);
+
+  const hdr=document.createElement('div'); hdr.className='slot-header';
+  const htxt=document.createElement('span'); htxt.textContent=`Assign images — ${tpl.label}`;
+  const closeBtn=document.createElement('button'); closeBtn.textContent='Close';
+  closeBtn.onclick=()=>sa.classList.remove('open');
+  hdr.append(htxt, closeBtn);
+  sa.appendChild(hdr);
+
+  if(tpl.slots===0){
+    const empty=document.createElement('div');
+    empty.style.cssText='font-size:0.6rem;color:var(--mid);padding:4px;';
+    empty.textContent='No images for blank page.';
+    sa.appendChild(empty);
+    return sa;
+  }
+
+  const list=document.createElement('div'); list.className='slot-list';
+
+  for(let si=0;si<tpl.slots;si++){
+    const row=document.createElement('div'); row.className='slot-item';
+    const ovLabel = tpl.overlay && si===0 ? 'BG' : (tpl.overlay ? `Box ${si}` : `Img ${si+1}`);
+    const slbl=document.createElement('div'); slbl.className='slot-item-label'; slbl.textContent=ovLabel;
+
+    const pick=document.createElement('div'); pick.className='slot-img-pick';
+
+    // "none" option
+    const noneOpt=document.createElement('div');
+    noneOpt.className='slot-img-opt'+(pg.slots[si]===null?' sel':'');
+    noneOpt.style.cssText='background:#f0ece4;display:flex;align-items:center;justify-content:center;font-size:0.45rem;color:#aaa;';
+    noneOpt.textContent='×';
+    noneOpt.onclick=()=>assignSlot(pgId,si,null);
+    pick.appendChild(noneOpt);
+
+    S.images.forEach((item,ii)=>{
+      const opt=document.createElement('div');
+      opt.className='slot-img-opt'+(pg.slots[si]===item.id?' sel':'');
+      const c=document.createElement('canvas'); c.width=24; c.height=24;
+      c.getContext('2d').drawImage(item.proc,0,0,24,24);
+      opt.appendChild(c);
+      opt.onclick=()=>assignSlot(pgId,si,item.id);
+      pick.appendChild(opt);
+    });
+
+    row.append(slbl,pick);
+    list.appendChild(row);
+  }
+  sa.appendChild(list);
+  return sa;
+}
+
+function assignSlot(pgId,slotIdx,imgId) {
+  const pg=S.pages.find(p=>p.id===pgId);
+  if(pg){ pg.slots[slotIdx]=imgId; }
+  reRenderAll();
+}
+
+function applyTpl(pgId,tplId) {
+  const pg=S.pages.find(p=>p.id===pgId);
+  if(!pg) return;
+  pg.tpl=tplId;
+  const tpl=getTpl(tplId);
+  while(pg.slots.length<tpl.slots) pg.slots.push(null);
+  pg.slots=pg.slots.slice(0,tpl.slots);
+  let ni=S.images.findIndex(img=>!S.pages.some(p=>p.slots.includes(img.id)));
+  if(ni<0) ni=0;
+  for(let si=0;si<pg.slots.length;si++){
+    if(pg.slots[si]===null&&ni<S.images.length){pg.slots[si]=S.images[ni++].id;}
+  }
+  reRenderAll();
+}
+
+// ══════════════════════════════════════════════════
+// IMPOSITION
+// ══════════════════════════════════════════════════
+function getImposition() {
+  const n=S.pageCount, sheets=[];
+  for(let s=0;s<n/8;s++){
+    const b=s*8;
+    if(S.orient==='portrait'){
+      sheets.push(
+        {front:[{page:b+8,rot:true},{page:b+1,rot:false}], back:[{page:b+2,rot:false},{page:b+7,rot:true}]},
+        {front:[{page:b+6,rot:true},{page:b+3,rot:false}], back:[{page:b+4,rot:false},{page:b+5,rot:true}]}
+      );
+    } else {
+      sheets.push({
+        front:[{page:b+8,rot:true},{page:b+1,rot:false},{page:b+6,rot:true},{page:b+3,rot:false}],
+        back: [{page:b+2,rot:false},{page:b+7,rot:true},{page:b+4,rot:false},{page:b+5,rot:true}]
+      });
+    }
+  }
+  return sheets;
+}
+
+function renderImposition() {
+  const wrap=document.getElementById('imposWrap');
+  wrap.innerHTML='';
+  const sheets=getImposition();
+  const isP=S.orient==='portrait';
+  const cw=isP?56:70, ch=Math.round(isP?cw*(210/148):cw*(148/210));
+
+  sheets.forEach((sheet,si)=>{
+    const block=document.createElement('div'); block.className='sheet-block';
+    const sl=document.createElement('div'); sl.className='sheet-lbl'; sl.textContent=`Sheet ${si+1}`;
+    block.appendChild(sl);
+
+    ['front','back'].forEach(side=>{
+      const sw=document.createElement('div'); sw.className='sheet-side';
+      const sdl=document.createElement('div'); sdl.className='side-lbl';
+      sdl.textContent=side==='front'?'▸ Front':'▸ Back (flip short edge)';
+      sw.appendChild(sdl);
+
+      const sg=document.createElement('div'); sg.className='side-grid';
+      if(isP){
+        sg.style.cssText=`grid-template-columns:${cw}px;grid-template-rows:${ch}px ${ch}px;width:${cw}px;`;
+      } else {
+        sg.style.cssText=`grid-template-columns:${cw}px ${cw}px;grid-template-rows:${ch}px ${ch}px;width:${cw*2+2}px;`;
+      }
+
+      sheet[side].forEach(slot=>{
+        const cell=document.createElement('div'); cell.className='side-cell';
+        cell.style.cssText=`width:${cw}px;height:${ch}px;`;
+        const cv=document.createElement('canvas'); cv.width=cw; cv.height=ch;
+        const pg=S.pages[slot.page-1];
+        if(pg){
+          if(slot.rot){
+            const ctx=cv.getContext('2d');
+            ctx.save(); ctx.translate(cw,ch); ctx.rotate(Math.PI);
+            drawPage(cv,pg,cw,ch);
+            ctx.restore();
+          } else {
+            drawPage(cv,pg,cw,ch);
+          }
+        } else {
+          const ctx=cv.getContext('2d'); ctx.fillStyle='#f0ece4'; ctx.fillRect(0,0,cw,ch);
+        }
+        const pn=document.createElement('div'); pn.className='pn'; pn.textContent=`p${slot.page}`;
+        cell.append(cv,pn);
+        if(slot.rot){const r=document.createElement('div');r.className='rot';r.textContent='↻';cell.appendChild(r);}
+        sg.appendChild(cell);
+      });
+
+      sw.appendChild(sg);
+      block.appendChild(sw);
+    });
+    wrap.appendChild(block);
+  });
+}
+
+// ══════════════════════════════════════════════════
+// PDF GENERATION
+// ══════════════════════════════════════════════════
+async function generatePDF() {
+  showLoader('Building PDF…');
+  await tick();
+  try {
+    const {jsPDF}=window.jspdf;
+    const sheets=getImposition();
+    const isP=S.orient==='portrait';
+    const fmt=isP?[210,297]:[297,210];
+    const ori=isP?'portrait':'landscape';
+    const pdf=new jsPDF({orientation:ori,unit:'mm',format:fmt});
+    const PW=fmt[0],PH=fmt[1];
+    const SCALE=5;
+
+    // Slot positions per side
+    const positions=isP
+      ?[[{x:0,y:0,w:PW,h:PH/2},{x:0,y:PH/2,w:PW,h:PH/2}],
+        [{x:0,y:0,w:PW,h:PH/2},{x:0,y:PH/2,w:PW,h:PH/2}]]
+      :[[{x:PW/2,y:0,w:PW/2,h:PH/2},{x:0,y:0,w:PW/2,h:PH/2},{x:PW/2,y:PH/2,w:PW/2,h:PH/2},{x:0,y:PH/2,w:PW/2,h:PH/2}],
+        [{x:PW/2,y:0,w:PW/2,h:PH/2},{x:0,y:0,w:PW/2,h:PH/2},{x:PW/2,y:PH/2,w:PW/2,h:PH/2},{x:0,y:PH/2,w:PW/2,h:PH/2}]];
+
+    let pageIdx=0;
+    sheets.forEach((sheet,si)=>{
+      ['front','back'].forEach((side,sideIdx)=>{
+        if(pageIdx>0) pdf.addPage(fmt,ori);
+        pageIdx++;
+
+        // Registration lines
+        pdf.setDrawColor(210,210,210); pdf.setLineWidth(0.15);
+        if(isP){pdf.line(0,PH/2,PW,PH/2);}
+        else{pdf.line(PW/2,0,PW/2,PH);pdf.line(0,PH/2,PW,PH/2);}
+
+        // Cut indicator for 8-page portrait
+        if(S.pageCount===8&&isP){
+          pdf.setDrawColor(200,50,10);pdf.setLineWidth(0.3);pdf.setLineDash([0.7,1.2]);
+          pdf.line(PW/2-5,PH/2,PW/2+5,PH/2);
+          pdf.setLineDash([]);pdf.setLineWidth(0.15);
+          pdf.setTextColor(200,50,10);pdf.setFontSize(4.5);pdf.text('cut',PW/2+1.5,PH/2-0.8);
+        }
+
+        pdf.setTextColor(210,210,210);pdf.setFontSize(4.5);
+        pdf.text(`Sheet ${si+1} — ${side==='front'?'FRONT':'BACK (flip short edge)'}`,3,PH-1.5);
+
+        const pos=positions[sideIdx];
+        sheet[side].forEach((slot,si2)=>{
+          const p=pos[si2];
+          const pg=S.pages[slot.page-1];
+          if(pg){
+            const cw=Math.round(p.w*SCALE),ch=Math.round(p.h*SCALE);
+            const cv=document.createElement('canvas'); cv.width=cw; cv.height=ch;
+            if(slot.rot){
+              const ctx=cv.getContext('2d');
+              ctx.save();ctx.translate(cw,ch);ctx.rotate(Math.PI);
+              drawPage(cv,pg,cw,ch);ctx.restore();
+            } else {
+              drawPage(cv,pg,cw,ch);
+            }
+            pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',p.x,p.y,p.w,p.h,'','FAST');
+          } else {
+            pdf.setFillColor(248,245,240);pdf.rect(p.x,p.y,p.w,p.h,'F');
+          }
+          pdf.setTextColor(210,210,210);pdf.setFontSize(4);
+          pdf.text(`${slot.page}`,p.x+1.5,p.y+3.5);
+        });
+      });
+    });
+
+    const fn=`zine-${S.orient}-${S.pageCount}pg-${new Date().toISOString().slice(0,10)}.pdf`;
+    pdf.save(fn);
+    setStatus(`Saved: ${fn}`,'ok');
+    showFold();
+  } catch(e){
+    console.error(e);
+    setStatus('PDF error — see console.','err');
+  }
+  hideLoader();
+}
+
+// ══════════════════════════════════════════════════
+// FOLD INSTRUCTIONS
+// ══════════════════════════════════════════════════
+function showFold() {
+  const panel=document.getElementById('foldPanel');
+  const content=document.getElementById('foldContent');
+  panel.classList.add('open');
+  const isP=S.orient==='portrait', is8=S.pageCount===8;
+  const p=S.pageCount;
+
+  const steps = isP&&is8 ? [
+    'Print double-sided on A4, <strong>flip on short edge</strong>. Front first.',
+    'Lay face-up. Fold in half lengthways (left meets right). Crease firmly.',
+    'Fold in half again (top meets bottom). Crease.',
+    'Unfold to step 2 — a tall strip with a horizontal crease across the middle.',
+    'Push top and bottom together — the middle pops outward. Guide pages to nest.',
+    'The short dashed red line is your cut — one clean snip with scissors along this line.',
+    'Fold all pages together with the cover outside. Press the spine flat.',
+    'Done — 8-page portrait zine!'
+  ] : !isP&&is8 ? [
+    'Print double-sided on A4 landscape, <strong>flip on short edge</strong>.',
+    'Lay face-up (cover top-left). Fold widthways — top meets bottom. Crease.',
+    'Fold again — left meets right. Crease sharply.',
+    'Unfold to step 2. You should see a vertical centre crease.',
+    'Push left and right edges together — the spine pops up. Nest all pages around it.',
+    'Fold with cover outside. Crease the spine firmly.',
+    'Done — 8-page landscape zine!'
+  ] : [
+    `Print all ${p/8} sheets double-sided, <strong>flip on short edge</strong>. Keep them in order.`,
+    'Fold each sheet using the 8-page method above.',
+    'Nest sheets in order — Sheet 1 outermost.',
+    'Staple or saddle-stitch along the spine (2 staples).',
+    'Trim the open edges with a craft knife and ruler for a clean finish.',
+    `Your ${p}-page zine is ready.`
+  ];
+
+  content.innerHTML=`<ul class="fold-steps">${steps.map(s=>`<li>${s}</li>`).join('')}</ul>
+    <p class="fold-note">Cover = page 1 · back cover = page ${p}. Dashed red marks where to cut.</p>`;
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ══════════════════════════════════════════════════
+// REFRESH
+// ══════════════════════════════════════════════════
+function refresh() {
+  const has=S.images.length>0;
+  document.getElementById('emptyState').style.display=has?'none':'flex';
+  document.getElementById('workArea').style.display=has?'block':'none';
+  document.getElementById('genBtn').disabled=!has;
+  if(!has) return;
+  buildPages();
+  reRenderAll();
+}
+
+function reRenderAll() {
+  renderPool();
+  renderPages();
+  renderImposition();
+}
+
+function removeImg(id) {
+  S.images=S.images.filter(i=>i.id!==id);
+  S.pages.forEach(pg=>{pg.slots=pg.slots.map(sid=>sid===id?null:sid);});
+  if(!S.images.length){document.getElementById('foldPanel').classList.remove('open');}
+  refresh();
+}
+
+// ══════════════════════════════════════════════════
+// IMAGE LOADING
+// ══════════════════════════════════════════════════
+function addImageEl(imgEl, name) {
+  S.images.push({id:++UID, name, img:imgEl, proc:processImg(imgEl)});
+}
+
+async function addURL() {
+  const url=document.getElementById('urlIn').value.trim();
+  if(!url) return;
+  showLoader('Loading…');
+  try {
+    await new Promise((res,rej)=>{
+      const img=new Image(); img.crossOrigin='anonymous';
+      img.onload=()=>{addImageEl(img,url.split('/').pop().split('?')[0]||'img');res();};
+      img.onerror=rej; img.src=url;
+    });
+    document.getElementById('urlIn').value='';
+    refresh(); setStatus('Added.','ok');
+  } catch(e) { setStatus('Load failed — check URL / CORS.','err'); }
+  hideLoader();
+}
+
+function loadFiles(files) {
+  return Promise.all(Array.from(files).filter(f=>f.type.startsWith('image/')).map(f=>
+    new Promise(res=>{
+      const reader=new FileReader();
+      reader.onload=e=>{
+        const img=new Image();
+        img.onload=()=>{addImageEl(img,f.name);res();};
+        img.src=e.target.result;
+      };
+      reader.readAsDataURL(f);
+    })
+  ));
+}
+
+document.getElementById('fi').addEventListener('change',async e=>{
+  showLoader('Loading images…'); await loadFiles(e.target.files); refresh(); hideLoader(); e.target.value='';
+});
+
+const dzEl=document.getElementById('dz');
+dzEl.addEventListener('dragover',e=>{e.preventDefault();dzEl.classList.add('over');});
+dzEl.addEventListener('dragleave',()=>dzEl.classList.remove('over'));
+dzEl.addEventListener('drop',async e=>{
+  e.preventDefault();dzEl.classList.remove('over');
+  showLoader('Loading images…'); await loadFiles(e.dataTransfer.files); refresh(); hideLoader();
+});
+
+// ══════════════════════════════════════════════════
+// CONTROLS
+// ══════════════════════════════════════════════════
+function setOrient(v,btn){
+  S.orient=v;
+  document.querySelectorAll('.sidebar .pill-row:nth-of-type(1) .pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('orientHint').textContent=v==='portrait'
+    ?'Portrait: fold A4 on long edge → A5 pages (148×210mm).'
+    :'Landscape: fold A4 on short edge → A5 pages (210×148mm).';
+  refresh();
+}
+
+function setPages(n,btn){
+  S.pageCount=n;
+  document.querySelectorAll('#pagePills .pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const s=n/8;
+  document.getElementById('sheetHint').textContent=`${s} sheet${s>1?'s':''} · fold${n===8?' + 1 snip':''}`;
+  refresh();
+}
+
+function dToggleChanged(){
+  S.dither=document.getElementById('dTgl').checked;
+  document.getElementById('dBadge').textContent=S.dither?'ON':'OFF';
+  document.getElementById('dSliders').classList.toggle('off',!S.dither);
+  reprocessAll(); refresh();
+}
+
+function dAmtChanged(v){S.dAmt=parseInt(v);document.getElementById('dVal').textContent=v+'%';reprocessAll();refresh();}
+function tChanged(v){S.threshold=parseInt(v);document.getElementById('tVal').textContent=v;reprocessAll();refresh();}
+
+function pHelp(){
+  alert('HOW TO GET IMAGES FROM PINTEREST\n\n1. Open the pin in your browser.\n2. Right-click the image → "Copy image address"\n3. Paste into the URL field in Zine Machine.\n\nFor bulk:\n• Right-click each pin image → Save image as, then drag all files into the drop zone.\n• Or use a "Pinterest board downloader" browser extension to save the whole board, then drag the folder in.\n\nImages load in the order you add them, becoming your page order.');
+}
+
+document.getElementById('urlIn').addEventListener('keydown',e=>{if(e.key==='Enter')addURL();});
+
+// Close pickers on outside click
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.page-card')){
+    document.querySelectorAll('.tpl-picker').forEach(p=>p.classList.remove('open'));
+    document.querySelectorAll('.slot-assigner').forEach(p=>p.classList.remove('open'));
+  }
+});
+
+// ══════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════
+function showLoader(t){document.getElementById('loadTxt').textContent=t;document.getElementById('loader').classList.add('on');}
+function hideLoader(){document.getElementById('loader').classList.remove('on');}
+function setStatus(m,cls=''){const el=document.getElementById('genSt');el.textContent=m;el.className='status '+cls;}
+function tick(){return new Promise(r=>setTimeout(r,30));}
+
+// Add page count pills ID
+document.querySelector('#pagePills')?.remove();
+// Fix: add id to pill-row for pages
+document.querySelectorAll('.sb-sec')[2]?.querySelector('.pill-row')?.setAttribute('id','pagePills');
+
+refresh();
+</script>
+</body>
+</html>

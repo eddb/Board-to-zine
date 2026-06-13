@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZINE MACHINE — Demos</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
+:root { --ink:#111; --paper:#f5f1e8; --red:#d42b0f; --mid:#888070; --light:#e0dbd0; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--paper); color:var(--ink); font-family:'Space Mono',monospace; min-height:100vh; padding:2rem; }
+header { border-bottom:3px solid var(--ink); padding-bottom:1rem; margin-bottom:2rem; }
+.logo { font-family:'Bebas Neue',sans-serif; font-size:3.5rem; letter-spacing:0.04em; line-height:1; }
+.logo em { color:var(--red); font-style:normal; }
+.sub { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.2em; color:var(--mid); margin-top:0.3rem; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.5rem; max-width:900px; }
+.card { border:2px solid var(--ink); background:#fff; padding:1.5rem; display:flex; flex-direction:column; gap:0.75rem; }
+.card h2 { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; letter-spacing:0.08em; }
+.tag { font-size:0.6rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--mid); }
+.card ul { font-size:0.72rem; line-height:1.7; margin-left:1rem; color:#333; }
+.card a { margin-top:auto; display:inline-block; text-align:center; font-weight:700; text-transform:uppercase;
+  letter-spacing:0.08em; font-size:0.75rem; text-decoration:none; border:2px solid var(--ink);
+  background:var(--red); color:var(--paper); padding:0.7rem; transition:background 0.12s; }
+.card a:hover { background:var(--ink); }
+footer { margin-top:2.5rem; font-size:0.62rem; color:var(--mid); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ZINE <em>MACHINE</em></div>
+  <div class="sub">Pinterest board → print-ready self-folding zine · demo builds</div>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <span class="tag">Version 1 · original</span>
+    <h2>Classic Builder</h2>
+    <ul>
+      <li>One image per page, auto-imposed</li>
+      <li>Floyd–Steinberg ink-saver dither</li>
+      <li>8 / 16 / 24 / 32-page formats</li>
+      <li>Imposition preview + fold guide</li>
+    </ul>
+    <a href="zinemachine-v1.html">Open V1 →</a>
+  </div>
+
+  <div class="card">
+    <span class="tag">Version 2 · layout templates</span>
+    <h2>Layout Builder</h2>
+    <ul>
+      <li>Per-page layout templates (grids, splits, overlays)</li>
+      <li>Portrait / landscape A5 orientation</li>
+      <li>Reassign images per slot</li>
+      <li>Dither, imposition + fold guide</li>
+    </ul>
+    <a href="zinemachine-v2.html">Open V2 →</a>
+  </div>
+</div>
+
+<footer>Static demo — runs entirely in your browser. No upload, no server.</footer>
+</body>
+</html>
