@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Competition Entry Flow — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15121d; --ink-2:#1f1a2c; --card:#241d33; --line:rgba(201,184,255,.18);
+    --coral:#ff5c49; --coral-press:#e84630; --lilac:#c9b8ff; --text:#f5f1fa;
+    --muted:#9c93ad; --good:#56d6a0; --warn:#ffb454; --notch:#15121d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1100px 520px at 50% -8%, rgba(255,157,77,.16), transparent 60%),
+      radial-gradient(800px 480px at 85% 110%, rgba(201,184,255,.12), transparent 55%),
+      var(--ink);
+    color:var(--text); font-family:"Inter",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased; display:flex; align-items:center; justify-content:center;
+    min-height:100%; padding:24px;
+  }
+  .stage{width:100%;max-width:440px}
+  .ticket{
+    position:relative; background:linear-gradient(180deg,var(--card),var(--ink-2));
+    border:1px solid var(--line); border-radius:20px; padding:34px 30px 30px;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04); overflow:hidden;
+  }
+  .ticket::before,.ticket::after{
+    content:""; position:absolute; width:26px; height:26px; border-radius:50%;
+    background:var(--notch); top:64px; box-shadow:inset 0 0 0 1px var(--line);
+  }
+  .ticket::before{left:-13px}
+  .ticket::after{right:-13px}
+  .perf{
+    position:absolute; left:18px; right:18px; top:76px; height:1px;
+    background-image:linear-gradient(90deg,var(--line) 50%,transparent 0);
+    background-size:9px 1px; background-repeat:repeat-x; opacity:.7;
+  }
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}
+  .brand{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--lilac)}
+  .stepno{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.2em;color:var(--muted)}
+  .progress{height:3px;border-radius:99px;background:rgba(255,255,255,.07);margin-bottom:26px;overflow:hidden}
+  .progress > i{display:block;height:100%;width:33%;background:linear-gradient(90deg,var(--coral),#ff8a52);border-radius:99px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+  .screen{display:none;animation:slide .42s cubic-bezier(.2,.8,.2,1)}
+  .screen.active{display:block}
+  @keyframes slide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  .eyebrow{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+  .hero{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;line-height:.92;letter-spacing:.01em;margin:0 0 14px;font-size:54px}
+  .hero .accent{color:var(--coral)}
+  .lede{margin:0 0 26px;color:var(--muted);font-size:15px;line-height:1.5}
+  .q{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;font-size:30px;line-height:1;margin:0 0 8px}
+  .qsub{margin:0 0 22px;color:var(--muted);font-size:14px;line-height:1.5}
+  label.field{display:block;font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--lilac);margin:0 0 9px}
+  input,select{
+    width:100%;background:var(--ink);border:1px solid var(--line);color:var(--text);
+    font-family:"Inter",sans-serif;font-size:17px;padding:15px 16px;border-radius:12px;outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input::placeholder{color:#6c6480}
+  input:focus,select:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,92,73,.18)}
+  select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c9b8ff' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 16px center;padding-right:42px}
+  input[type=date]{color-scheme:dark}
+  .err{display:none;color:var(--warn);font-size:13px;margin-top:10px;line-height:1.4}
+  .err.show{display:block}
+
+  /* country pinned on DOB screen */
+  .geo{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .geo .lbl{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  .geo .val{font-size:15px;font-weight:600}
+  .geo .change{background:none;border:0;color:var(--coral);font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:6px;white-space:nowrap}
+  .geo .change:hover{color:#ff8a52}
+  #countryWrap{margin-top:14px;display:none}
+  #countryWrap.show{display:block}
+
+  .btn{
+    width:100%;border:0;cursor:pointer;margin-top:22px;
+    background:var(--coral);color:#1a0f0c;font-family:"Inter";font-weight:700;font-size:16px;
+    padding:16px;border-radius:12px;transition:transform .08s, background .15s;
+  }
+  .btn:hover{background:#ff6e5c}
+  .btn:active{transform:translateY(1px);background:var(--coral-press)}
+  .btn:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
+  .choices{display:grid;gap:12px;margin-top:8px}
+  .choice{
+    text-align:left;cursor:pointer;background:var(--ink);border:1px solid var(--line);
+    color:var(--text);border-radius:14px;padding:18px 18px;font-family:"Inter";font-size:15px;
+    transition:border-color .15s, background .15s, transform .08s;
+  }
+  .choice:hover{border-color:var(--lilac);background:#211a30}
+  .choice:active{transform:translateY(1px)}
+  .choice:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
+  .choice b{display:block;font-size:16px;margin-bottom:3px}
+  .choice span{color:var(--muted);font-size:13px;line-height:1.45}
+  .choice.yes b{color:var(--good)}
+  .backrow{margin-top:18px;display:flex;justify-content:center}
+  .back{background:none;border:0;color:var(--muted);font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:6px}
+  .back:hover{color:var(--text)}
+  .legal{margin-top:18px;color:#6c6480;font-size:11px;line-height:1.5;text-align:center}
+  .tick{width:60px;height:60px;border-radius:50%;background:rgba(86,214,160,.14);display:flex;align-items:center;justify-content:center;margin:4px 0 18px}
+  .tick svg{stroke:var(--good)}
+  .summary{margin-top:22px;border-top:1px dashed var(--line);padding-top:18px;display:grid;gap:10px}
+  .srow{display:flex;justify-content:space-between;font-size:13px}
+  .srow .k{font-family:"Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-size:11px}
+  .srow .v{color:var(--text);font-weight:500}
+  .pill{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.1em;padding:3px 8px;border-radius:99px}
+  .pill.on{background:rgba(86,214,160,.16);color:var(--good)}
+  .pill.off{background:rgba(156,147,173,.16);color:var(--muted)}
+  .demo-toggle{
+    position:fixed;right:16px;bottom:16px;z-index:30;background:#0c0a12;border:1px solid var(--line);
+    color:var(--lilac);font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;padding:9px 13px;border-radius:99px;cursor:pointer
+  }
+  .demo-panel{
+    position:fixed;right:16px;bottom:60px;z-index:30;width:280px;max-width:calc(100vw - 32px);
+    background:#0c0a12;border:1px solid var(--line);border-radius:14px;padding:16px;display:none;
+    box-shadow:0 24px 60px -20px rgba(0,0,0,.8)
+  }
+  .demo-panel.open{display:block}
+  .demo-panel h4{margin:0 0 4px;font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--lilac)}
+  .demo-panel .hint{margin:0 0 12px;color:#6c6480;font-size:10px;line-height:1.4}
+  pre{margin:0;background:#15121d;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"Space Mono",monospace;font-size:11.5px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-word}
+  .ribbon{position:fixed;left:16px;top:16px;z-index:30;font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 11px}
+  @media (max-width:420px){.hero{font-size:46px}.ticket{padding:30px 22px 26px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+  <div class="ribbon">Demo · not live</div>
+  <div class="stage">
+    <div class="ticket">
+      <span class="perf"></span>
+      <div class="topbar">
+        <div class="brand">Backstage · Fan Comp</div>
+        <div class="stepno" id="stepno">01 / 03</div>
+      </div>
+      <div class="progress"><i id="bar"></i></div>
+
+      <!-- 1. LANDING + EMAIL -->
+      <section class="screen active" id="s1">
+        <p class="eyebrow">Nights Like This Tour</p>
+        <h1 class="hero">Win the<br><span class="accent">sold-out</span> show</h1>
+        <p class="lede">Two tickets, soundcheck access, and a signed setlist. Drop your email to enter. Takes about 20 seconds.</p>
+        <label class="field" for="email">Email address</label>
+        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" />
+        <p class="err" id="emailErr" aria-live="polite"></p>
+        <button class="btn" id="b1">Enter now</button>
+        <p class="legal">No purchase necessary. 18+. One entry per person.</p>
+      </section>
+
+      <!-- 2. DOB (+ country pinned, pre-filled & editable) -->
+      <section class="screen" id="s2">
+        <h2 class="q">Your date of birth</h2>
+        <p class="qsub">We need this to check eligibility. Entrants must be 18 or over.</p>
+        <label class="field" for="dob">Date of birth</label>
+        <input id="dob" type="date" autocomplete="bday" />
+        <p class="err" id="dobErr" aria-live="polite"></p>
+
+        <div class="geo">
+          <div>
+            <div class="lbl">Entering from</div>
+            <div class="val" id="geoVal">United Kingdom</div>
+          </div>
+          <button type="button" class="change" id="geoChange">Change</button>
+        </div>
+        <div id="countryWrap">
+          <label class="field" for="country" style="margin-top:14px">Country</label>
+          <select id="country" autocomplete="country"></select>
+        </div>
+
+        <button class="btn" id="b2">Continue</button>
+        <div class="backrow"><button class="back" data-back="1">← Back</button></div>
+      </section>
+
+      <!-- 3. MARKETING OPT-IN -->
+      <section class="screen" id="s3">
+        <h2 class="q">One last thing</h2>
+        <p class="qsub">Want first access to tickets, drops and presales from the label? Your choice either way, you're still entered.</p>
+        <div class="choices">
+          <button class="choice yes" id="optYes">
+            <b>Yes, keep me in the loop</b>
+            <span>Occasional emails about shows and releases. Unsubscribe anytime.</span>
+          </button>
+          <button class="choice" id="optNo">
+            <b>No thanks</b>
+            <span>Just enter me into the competition.</span>
+          </button>
+        </div>
+        <div class="backrow"><button class="back" data-back="2">← Back</button></div>
+      </section>
+
+      <!-- 4. CONFIRMATION -->
+      <section class="screen" id="s4">
+        <div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <h2 class="q">You're in</h2>
+        <p class="qsub">Good luck. We'll email the winner after entries close. Here's what you submitted:</p>
+        <div class="summary" id="summary"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <button class="demo-toggle" id="demoToggle">Demo data</button>
+  <div class="demo-panel" id="demoPanel">
+    <h4>Captured payload</h4>
+    <p class="hint">Internal demo view only. Entrants never see this. Country is faked here; in production it's set from an IP lookup.</p>
+    <pre id="payload"></pre>
+  </div>
+
+<script>
+(function(){
+  var data = { email:"", country:"GB", dob:"", marketingOptIn:null };
+  var step = 1, TOTAL = 3;
+
+  var COUNTRIES = [
+    ["GB","United Kingdom"],["IE","Ireland"],["US","United States"],["CA","Canada"],
+    ["AU","Australia"],["NZ","New Zealand"],["FR","France"],["DE","Germany"],
+    ["NL","Netherlands"],["BE","Belgium"],["ES","Spain"],["IT","Italy"],
+    ["SE","Sweden"],["NO","Norway"],["DK","Denmark"],["PL","Poland"],
+    ["PT","Portugal"],["BR","Brazil"],["MX","Mexico"],["JP","Japan"],["Other","Somewhere else"]
+  ];
+
+  var sel = document.getElementById("country");
+  COUNTRIES.forEach(function(c){
+    var o=document.createElement("option"); o.value=c[0]; o.textContent=c[1];
+    if(c[0]==="GB") o.selected=true; sel.appendChild(o);
+  });
+
+  function countryName(code){ var f=COUNTRIES.filter(function(c){return c[0]===code;}); return f.length?f[0][1]:code; }
+
+  // reveal country dropdown
+  document.getElementById("geoChange").addEventListener("click", function(){
+    document.getElementById("countryWrap").classList.add("show");
+    this.style.display="none";
+    sel.focus();
+  });
+  sel.addEventListener("change", function(){
+    data.country=sel.value;
+    document.getElementById("geoVal").textContent=countryName(sel.value);
+    updatePayload();
+  });
+
+  var screens={1:"s1",2:"s2",3:"s3",4:"s4"};
+  function show(n){
+    Object.keys(screens).forEach(function(k){ document.getElementById(screens[k]).classList.toggle("active",+k===n); });
+    step=n;
+    var shown=Math.min(n,TOTAL);
+    document.getElementById("stepno").textContent="0"+shown+" / 0"+TOTAL;
+    document.getElementById("bar").style.width=(shown/TOTAL*100)+"%";
+    var first=document.getElementById(screens[n]).querySelector("input,button.choice,.btn");
+    if(first && n!==4) setTimeout(function(){ first.focus(); },60);
+    updatePayload();
+  }
+
+  function err(id,msg){ var e=document.getElementById(id); e.textContent=msg; e.classList.add("show"); }
+  function clr(id){ document.getElementById(id).classList.remove("show"); }
+  function validEmail(v){ var a=v.indexOf("@"); var d=v.lastIndexOf("."); return a>0 && d>a+1 && d<v.length-1 && v.indexOf(" ")===-1; }
+  function ageFrom(s){ var d=new Date(s),t=new Date(),a=t.getFullYear()-d.getFullYear(),m=t.getMonth()-d.getMonth(); if(m<0||(m===0&&t.getDate()<d.getDate()))a--; return a; }
+
+  document.getElementById("b1").addEventListener("click", function(){
+    var v=document.getElementById("email").value.trim();
+    if(!validEmail(v)){ err("emailErr","Enter a valid email so we can reach you if you win."); return; }
+    clr("emailErr"); data.email=v; updatePayload(); show(2);
+  });
+
+  document.getElementById("b2").addEventListener("click", function(){
+    var v=document.getElementById("dob").value;
+    if(!v){ err("dobErr","Add your date of birth to continue."); return; }
+    var age=ageFrom(v);
+    if(isNaN(age)||age<0){ err("dobErr","That date doesn't look right. Check and try again."); return; }
+    if(age<18){ err("dobErr","Sorry, you need to be 18 or over to enter this one."); return; }
+    clr("dobErr"); data.dob=v; data.country=sel.value; updatePayload(); show(3);
+  });
+
+  document.getElementById("optYes").addEventListener("click", function(){ data.marketingOptIn=true; finish(); });
+  document.getElementById("optNo").addEventListener("click", function(){ data.marketingOptIn=false; finish(); });
+  function finish(){ renderSummary(); updatePayload(); show(4); }
+
+  document.querySelectorAll(".back").forEach(function(b){
+    b.addEventListener("click", function(){ show(+b.getAttribute("data-back")); });
+  });
+
+  document.getElementById("email").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); document.getElementById("b1").click(); } });
+  document.getElementById("dob").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); document.getElementById("b2").click(); } });
+
+  function fmtDate(s){ if(!s) return "—"; var d=new Date(s); return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}); }
+  function row(k,v){ return '<div class="srow"><span class="k">'+k+'</span><span class="v">'+(v||"—")+'</span></div>'; }
+  function renderSummary(){
+    var consent=data.marketingOptIn?'<span class="pill on">Opted in</span>':'<span class="pill off">Declined</span>';
+    document.getElementById("summary").innerHTML=
+      row("Email",data.email)+row("Country",countryName(data.country))+row("Date of birth",fmtDate(data.dob))+
+      '<div class="srow"><span class="k">Marketing</span>'+consent+'</div>';
+  }
+  function updatePayload(){
+    var p={ email:data.email||null, country:data.country||null, date_of_birth:data.dob||null,
+      marketing_opt_in:data.marketingOptIn, consent_timestamp:data.marketingOptIn===true?"(set on submit)":null };
+    document.getElementById("payload").textContent=JSON.stringify(p,null,2);
+  }
+
+  document.getElementById("demoToggle").addEventListener("click", function(){ document.getElementById("demoPanel").classList.toggle("open"); });
+  show(1);
+})();
+</script>
+<!-- build 1782392235 -->
+</body>
+</html>
